@@ -5,9 +5,9 @@ Linux-эмуляцию (`compat_linux` / `compat_linux32`), плюс набор 
 NetBSD и скрипты автоматической установки окружения.
 
 > **Статус: экспериментально, Steam полностью не работает.**
-> Bootstrap Steam скачивается, обновляется и запускает клиент, но клиент
-> завершается на инициализации (`Failed to set thread local value`,
-> `epoll_wait() failed: 9`). Современный SteamRT3-клиент требует user
+> Bootstrap Steam скачивается, обновляется и запускает клиент. С флагом
+> `-overrideminos` клиент проходит проверку версии ОС, но падает с SIGSEGV
+> при инициализации UI (см. `docs/FINDINGS.md`). Современный SteamRT3-клиент требует user
 > namespaces (bubblewrap), которых в NetBSD нет. Игры не запускаются.
 
 Репозиторий фиксирует всё, что удалось сделать, и автоматизирует
@@ -33,7 +33,9 @@ NetBSD и скрипты автоматической установки окр�
 4. Steam обновляет `steam.sh` при каждом апдейте, поэтому патч скрипта
    нужно накатывать повторно (это делает `start-steam.sh`).
 5. 32-битный клиент удаляет TLS-ключ и затем использует его
-   (`pthread_setspecific -> EINVAL`) и не запускает webhelper вовсе.
+   (`pthread_setspecific -> EINVAL`), не запускает webhelper и падает
+   в UI-библиотеке (нужен `-overrideminos`, иначе exit(1) на проверке
+   `/proc/version`).
 
 Подробный разбор syscall-трейсов и точка отказа: [docs/FINDINGS.md](docs/FINDINGS.md).
 

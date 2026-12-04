@@ -68,6 +68,35 @@ Linux эта же последовательность, вероятно, не �
 - `epoll_wait: EBADF` — проверить жизненный цикл epoll-fd в
   completion-port менеджере Steam (кто закрывает fd).
 
+### waitid (исправлено)
+
+Клиент в цикле делал `kill(pid,0)` + `waitid()` и получал `ENOSYS`
+(в linux32 syscall 284 был `UNIMPL`), после чего писал
+`threadtools.cpp (1357): Function not implemented`. `waitid` реализован в
+патче (`linux32_misc.c`, syscall 284), теперь возвращает 0.
+
+### Проверка версии ОС
+
+Клиент читает `/proc/version`. В NetBSD procfs_linux он отдаёт
+
+```
+NetBSD version 11.1 (... ) NetBSD 11.1 (GENERIC)
+```
+
+Steam считает ОС неподдерживаемой и делает `exit(1)` (диалог
+«no longer supported on your operating system version»). Обходной путь,
+предусмотренный самим Steam: флаг **`-overrideminos`**.
+
+С ним клиент идёт дальше, но падает с SIGSEGV:
+
+```
+#0  0xfb8b6d83: call *0x8(%edx)   (edx битый/NULL)
+```
+
+Адрес лежит в одной из UI-библиотек, загружаемых позже
+(`vgui2_s.so`/`steamui.so`/`chromehtml.so`); webhelper так и не
+запускается.
+
 ### Webhelper
 
 Скрипт `ubuntu12_64/steamwebhelper.sh` в этой сборке вообще не

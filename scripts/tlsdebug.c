@@ -34,10 +34,11 @@ dump_cb(struct dl_phdr_info_min *info, unsigned int sz, void *data)
 	return 0;
 }
 
+static int all_cb(struct dl_phdr_info_min *, unsigned int, void *);
 static void
 dump_libs(void)
 {
-	dl_iterate_phdr(dump_cb, 0);
+	dl_iterate_phdr(all_cb, 0);
 }
 extern int gettid(void);
 extern int getpid(void);
@@ -146,4 +147,40 @@ pthread_key_delete(pthread_key_t key)
 	dprintf(2, "[tlsdbg] pid=%d key_delete key=%u -> %d\n",
 	    getpid(), key, r);
 	return r;
+}
+
+static int
+all_cb(struct dl_phdr_info_min *info, unsigned int sz, void *data)
+{
+	(void)sz; (void)data;
+	dprintf(2, "[tlsdbg] BASE %08x %s\n", info->dlpi_addr,
+	    info->dlpi_name != 0 ? info->dlpi_name : "(main)");
+	return 0;
+}
+
+__attribute__((constructor))
+static void
+dump_all_libs(void)
+{
+	dl_iterate_phdr(all_cb, 0);
+}
+
+extern unsigned int alarm(unsigned int);
+extern void (*signal(int, void (*)(int)))(int);
+
+static void
+alarm_handler(int sig)
+{
+	(void)sig;
+	dprintf(2, "[tlsdbg] === snapshot ===\n");
+	dump_libs();
+	alarm(1);
+}
+
+__attribute__((constructor))
+static void
+start_snapshots(void)
+{
+	signal(14 /* SIGALRM */, alarm_handler);
+	alarm(1);
 }
