@@ -32,6 +32,10 @@ NetBSD и скрипты автоматической установки окр�
    llvmpipe (и тот требует доустановки Mesa).
 4. Steam обновляет `steam.sh` при каждом апдейте, поэтому патч скрипта
    нужно накатывать повторно (это делает `start-steam.sh`).
+5. 32-битный клиент удаляет TLS-ключ и затем использует его
+   (`pthread_setspecific -> EINVAL`) и не запускает webhelper вовсе.
+
+Подробный разбор syscall-трейсов и точка отказа: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Патчи NetBSD (`patches/netbsd`)
 
@@ -90,6 +94,7 @@ scripts/install-steam.sh  установка Steam bootstrap
 scripts/start-steam.sh    запуск с нужным окружением и патчем steam.sh
 scripts/timefix.c      LD_PRELOAD-шим для 32-битного time()
 scripts/boot-setup.sh  монтирования и загрузка модулей при старте
+scripts/tlsdebug.c     LD_PRELOAD-трассер pthread TLS (для отладки)
 ```
 
 ## Ограничения и предупреждения
